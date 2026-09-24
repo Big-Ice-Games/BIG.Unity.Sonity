@@ -30,6 +30,17 @@ namespace BIG.Unity.Sonity
         [SerializeField] protected AudioMixerSnapshot _enableSnapshot;
         [SerializeField] protected AudioMixerSnapshot _disableSnapshot;
 
+        // The GAME's master volume per mixer channel (the mixer asset inside the package is
+        // read-only for consumers). Final channel volume = this default × the player's 0-1
+        // preference: a game whose music assets run hot sets Music to e.g. 0.5 here instead
+        // of putting -15 dB on every SoundEvent — the player's settings slider still spans
+        // its full 0-1 range on top of it.
+        [Header("Default channel volumes (game-side master, multiplied with player settings)")]
+        [SerializeField, Range(0f, 1f)] protected float _musicDefaultVolume = 1f;
+        [SerializeField, Range(0f, 1f)] protected float _effectsDefaultVolume = 1f;
+        [SerializeField, Range(0f, 1f)] protected float _uiDefaultVolume = 1f;
+        [SerializeField, Range(0f, 1f)] protected float _voiceDefaultVolume = 1f;
+
         private bool _musicEnabled;
         private bool _effectsEnabled;
         private bool _voiceEnabled;
@@ -148,10 +159,20 @@ namespace BIG.Unity.Sonity
             _instance._userData.Set(SoundUserDataKeysProvider.VoiceVolume, volume);
         }
 
+        /// <summary>
+        /// Linear volume → mixer decibels, with the game's default folded in: the player's
+        /// 0-1 preference scales WITHIN the range the game-side default allows (default 0.5
+        /// + player 1.0 ≈ -15 dB). Anything effectively silent goes to the -80 dB floor.
+        /// </summary>
+        private static float ToMixerValue(float playerValue, float defaultValue)
+        {
+            float effective = playerValue * defaultValue;
+            return effective > 0 ? (Mathf.Log10(effective) * SOUND_LOG_MULTIPLIER) : -80;
+        }
+
         private static void RefreshMusic(float value, bool saveValue)
         {
-            var mixerValue = value > 0 ? (Mathf.Log10(value) * SOUND_LOG_MULTIPLIER) : -80;
-            _instance._audioMixer.SetFloat("music", mixerValue);
+            _instance._audioMixer.SetFloat("music", ToMixerValue(value, _instance._musicDefaultVolume));
             if (saveValue)
                 _instance._musicVolume = value;
 
@@ -159,16 +180,14 @@ namespace BIG.Unity.Sonity
 
         private static void RefreshUI(float value, bool saveValue)
         {
-            var mixerValue = value > 0 ? (Mathf.Log10(value) * SOUND_LOG_MULTIPLIER) : -80;
-            _instance._audioMixer.SetFloat("ui", mixerValue);
+            _instance._audioMixer.SetFloat("ui", ToMixerValue(value, _instance._uiDefaultVolume));
             if (saveValue)
                 _instance._uiVolume = value;
         }
 
         private static void RefreshEffects(float value, bool saveValue)
         {
-            var mixerValue = value > 0 ? (Mathf.Log10(value) * SOUND_LOG_MULTIPLIER) : -80;
-            _instance._audioMixer.SetFloat("effects", mixerValue);
+            _instance._audioMixer.SetFloat("effects", ToMixerValue(value, _instance._effectsDefaultVolume));
             if (saveValue)
                 _instance._effectsVolume = value;
 
@@ -176,11 +195,22 @@ namespace BIG.Unity.Sonity
 
         private static void RefreshVoice(float value, bool saveValue)
         {
-            var mixerValue = value > 0 ? (Mathf.Log10(value) * SOUND_LOG_MULTIPLIER) : -80;
-            _instance._audioMixer.SetFloat("voice", mixerValue);
+            _instance._audioMixer.SetFloat("voice", ToMixerValue(value, _instance._voiceDefaultVolume));
             if (saveValue)
                 _instance._voiceVolume = value;
         }
+
+#if UNITY_EDITOR
+        /// <summary> Editor-only: dragging the default sliders in play mode retunes the mixer live. </summary>
+        private void OnValidate()
+        {
+            if (!Application.isPlaying || _instance != this || _audioMixer == null) return;
+            RefreshMusic(MusicVolume, false);
+            RefreshEffects(EffectsVolume, false);
+            RefreshUI(UIVolume, false);
+            RefreshVoice(VoiceVolume, false);
+        }
+#endif
 
         private void Reset()
         {
