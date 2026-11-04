@@ -43,10 +43,13 @@ them as `Keys.Sound.MusicVolume` etc.
 Drop-on component for UI buttons — plays Sonity `SoundEvent`s on hover enter/exit and click.
 
 ### MicrophoneDropdown
-TMP dropdown listing available microphones with:
-- microphone state toggle (`Enable` / `EnableWithButton` / `Disable`, persisted),
-- live loudness bar (fill image) driven by the selected microphone,
-- `Audio` utility class for loudness sampling from AudioSource/AudioClip.
+Settings UI over BIG.Unity's `MicrophoneInput` (the single owner of the microphone device — this
+component never records on its own):
+- TMP dropdown with the system default microphone + every available device (choice persisted),
+- mode button cycling `Open` / `PushToTalk` / `Off` (persisted),
+- optional live level bar (fill image).
+
+Level helpers (`AudioLevel.GetLevel(AudioSource)`, RMS/decibels) live in BIG.Unity as well.
 
 ### SonitySoundEventDrawer (Editor)
 Odin drawer for `SoundEvent` fields — preview playback with a progress bar directly in the inspector.

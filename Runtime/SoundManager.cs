@@ -15,7 +15,6 @@ namespace BIG.Unity.Sonity
         public static UserDataKey UIVolumeEnabled => new UserDataKey("UIVolumeEnabled");
         public static UserDataKey VoiceEnabled => new UserDataKey("VoiceEnabled");
         public static UserDataKey VoiceVolume => new UserDataKey("VoiceVolume");
-        public static UserDataKey MicrophoneState => new UserDataKey("MicrophoneState");
     }
 
     public class SoundManager : BaseBehaviour
@@ -83,7 +82,6 @@ namespace BIG.Unity.Sonity
             _instance._effectsEnabled = _userData.GetBool(SoundUserDataKeysProvider.EffectsEnabled, true);
             _instance._voiceEnabled = _userData.GetBool(SoundUserDataKeysProvider.VoiceEnabled, true);
             _instance._uiEnabled = _userData.GetBool(SoundUserDataKeysProvider.UIVolumeEnabled, true);
-            Audio.MicrophoneState = _userData.GetEnum(SoundUserDataKeysProvider.MicrophoneState, MicrophoneSettingsState.Enable);
 
             // Gated properties, not raw fields — a disabled channel must start muted.
             RefreshMusic(MusicVolume, false);
@@ -224,65 +222,6 @@ namespace BIG.Unity.Sonity
             {
                 Debug.LogError("Failed to add Sonity.SoundManager.");
             }
-        }
-    }
-
-    public enum MicrophoneSettingsState
-    {
-        Enable,
-        EnableWithButton,
-        Disable
-    }
-
-    public static class Audio
-    {
-        public static MicrophoneSettingsState MicrophoneState;
-        /// <summary> Set this value from input if microphone is in <see cref="MicrophoneSettingsState.EnableWithButton"/> and player input for voice chat is active.</summary>
-        public static bool IsMicrophoneCurrentlyActive;
-
-        private const int SAMPLE_WINDOW = 64;
-        private const float LOUDNESS_SENSIBILITY = 100;
-        private const float MIN_THRESHOLD = 1;
-        private const float MAX_THRESHOLD = 1;
-
-        private static readonly float[] SAMPLE_WAVE = new float[SAMPLE_WINDOW];
-
-        public static float GetLoudnessFrom0To1(this float audioSourceLoudness)
-        {
-            var multipliedLoudness = audioSourceLoudness * LOUDNESS_SENSIBILITY;
-            if (multipliedLoudness < MIN_THRESHOLD) return 0;
-            if (multipliedLoudness > MAX_THRESHOLD) return 1;
-            return multipliedLoudness / MAX_THRESHOLD;
-        }
-
-        public static float Loudness(this AudioSource source)
-        {
-            var startSample = source.timeSamples - SAMPLE_WINDOW;
-            if (startSample < 0) return 0f;
-
-            source.clip.GetData(SAMPLE_WAVE, startSample);
-            float totalLoudness = 0f;
-            for (int i = 0; i < SAMPLE_WINDOW; i++)
-            {
-                totalLoudness += Mathf.Abs(SAMPLE_WAVE[i]);
-            }
-
-            return totalLoudness / SAMPLE_WINDOW;
-        }
-
-        public static float Loudness(this AudioClip clip, string microphoneName)
-        {
-            var startSample = Microphone.GetPosition(microphoneName) - SAMPLE_WINDOW;
-            if (startSample < 0) return 0f;
-
-            clip.GetData(SAMPLE_WAVE, startSample);
-            float totalLoudness = 0f;
-            for (int i = 0; i < SAMPLE_WINDOW; i++)
-            {
-                totalLoudness += Mathf.Abs(SAMPLE_WAVE[i]);
-            }
-
-            return totalLoudness / SAMPLE_WINDOW;
         }
     }
 }
