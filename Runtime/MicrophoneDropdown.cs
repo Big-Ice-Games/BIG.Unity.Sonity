@@ -17,7 +17,7 @@ namespace BIG.Unity.Sonity
         [Inject] private MicrophoneInput _microphone;
 
         [SerializeField, Required] private TMP_Dropdown _dropdown;
-        [SerializeField, Header("First option — the system default microphone.")] private string _defaultDeviceLabel = "Default";
+        [SerializeField, Header("First option — Auto: the mic of the output headset, else the system default.")] private string _autoDeviceLabel = "Auto";
 
         #region Microphone mode
         [SerializeField, BoxGroup("Microphone mode"), FormerlySerializedAs("_microphoneEnabled")] private Sprite _modeOpen;
@@ -74,7 +74,7 @@ namespace BIG.Unity.Sonity
             _devices = MicrophoneInput.AvailableDevices;
 
             _dropdown.ClearOptions();
-            _dropdown.options.Add(new TMP_Dropdown.OptionData(_defaultDeviceLabel));
+            _dropdown.options.Add(new TMP_Dropdown.OptionData(_autoDeviceLabel));
             foreach (var device in _devices)
                 _dropdown.options.Add(new TMP_Dropdown.OptionData(device));
 
@@ -86,7 +86,7 @@ namespace BIG.Unity.Sonity
 
         private void OnDeviceSelected(int index)
         {
-            _microphone.SetDevice(index == 0 ? MicrophoneInput.DEFAULT_DEVICE : _devices[index - 1]);
+            _microphone.SetDevice(index == 0 ? MicrophoneInput.AUTO_DEVICE : _devices[index - 1]);
         }
 
         private void OnModeButton() => _microphone.CycleMode();

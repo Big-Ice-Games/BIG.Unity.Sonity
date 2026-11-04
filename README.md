@@ -45,7 +45,7 @@ Drop-on component for UI buttons — plays Sonity `SoundEvent`s on hover enter/e
 ### MicrophoneDropdown
 Settings UI over BIG.Unity's `MicrophoneInput` (the single owner of the microphone device — this
 component never records on its own):
-- TMP dropdown with the system default microphone + every available device (choice persisted),
+- TMP dropdown with **Auto** (mic of the output headset, else Windows communications default — see BIG.Unity README) + every available device (choice persisted),
 - mode button cycling `Open` / `PushToTalk` / `Off` (persisted),
 - optional live level bar (fill image).
 
